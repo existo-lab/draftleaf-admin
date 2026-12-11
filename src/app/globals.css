@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+:root {
+  --bg-cream: #FBF9F1;
+  --bg-paper: #F5F0E3;
+  --text-forest: #0B1410;
+  --emerald-primary: #059669;
+  --emerald-bright: #10B981;
+}
+
+body {
+  background-color: var(--bg-cream);
+  color: var(--text-forest);
+  font-family: var(--font-bricolage), system-ui, -apple-system, sans-serif;
+}
