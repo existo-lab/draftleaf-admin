@@ -45,17 +45,27 @@ export function NotificationsPanel({
       const res = await adminFetch<{
         sentCount: number;
         pushAttemptedCount?: number;
+        pushAcceptedCount?: number;
         pushDeliveredCount?: number;
+        pushTokenMissingCount?: number;
         pushErrors?: string[];
       }>("/api/admin/notifications", {
         method: "POST",
         body: JSON.stringify({ target, userId, type, title, body }),
       });
+      const pushAttemptedCount = res.pushAttemptedCount || 0;
+      const pushAcceptedCount =
+        res.pushAcceptedCount ?? res.pushDeliveredCount ?? 0;
+      const pushTokenMissingCount =
+        res.pushTokenMissingCount ??
+        Math.max(0, res.sentCount - pushAttemptedCount);
       const pushSummary =
         typeof res.pushAttemptedCount === "number"
-          ? ` Expo Push: ${res.pushDeliveredCount || 0}/${res.pushAttemptedCount} delivered.${res.pushErrors?.length ? ` (${res.pushErrors[0]})` : ""}`
+          ? ` Expo Push: ${pushAcceptedCount}/${pushAttemptedCount} accepted by Expo.${pushTokenMissingCount ? ` ${pushTokenMissingCount} user(s) have no registered push token; they must open the app on a physical device and allow notifications.` : ""}${res.pushErrors?.length ? ` (${res.pushErrors[0]})` : ""}`
           : "";
-      setStatusMsg(`Sent in-app + Socket notification to ${res.sentCount} user(s).${pushSummary}`);
+      setStatusMsg(
+        `Saved in-app notification for ${res.sentCount} user(s).${pushSummary}`
+      );
       setTitle("");
       setBody("");
       onReload();
@@ -74,7 +84,7 @@ export function NotificationsPanel({
           <span>Post App Notification</span>
         </div>
         <p className="text-xs text-[#52665D]">
-          Delivers simultaneously via Expo Push Notifications, Socket.IO realtime, and the in-app notification bell.
+          Notifications are saved to the in-app inbox and sent to registered Expo Push tokens. Push delivery requires a physical device with notifications enabled.
         </p>
 
         <div className="grid grid-cols-2 gap-2">
