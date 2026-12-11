@@ -14,7 +14,7 @@ import {
   Users,
   BookOpen,
 } from "lucide-react";
-import { adminFetch, DEFAULT_API_URL, getAdminToken } from "@/lib/adminApi";
+import { adminFetch, getAdminToken } from "@/lib/adminApi";
 import { HealthData, OverviewHealthPanel } from "@/components/OverviewHealthPanel";
 import { EmailStudioPanel, NotificationLogItem, NotificationsPanel } from "@/components/NotificationsEmailPanel";
 import { SubscribersPanel, SubscriberItem, SupportCarePanel, SupportTicketItem } from "@/components/SupportSubscribersPanel";
@@ -103,7 +103,7 @@ export default function AdminDashboardPage() {
     e.preventDefault();
     setAuthError("");
     try {
-      const res = await fetch(`${DEFAULT_API_URL.replace(/\/$/, "")}/api/admin/login`, {
+      const res = await fetch("/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ passcode }),

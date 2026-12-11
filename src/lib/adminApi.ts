@@ -3,7 +3,7 @@ export const DEFAULT_API_URL =
   "http://dwifxrrmlyd9yumxeexzqot9.204.44.71.176.sslip.io";
 
 export function getApiBase(): string {
-  return DEFAULT_API_URL;
+  return "";
 }
 
 export function getAdminToken(): string {
