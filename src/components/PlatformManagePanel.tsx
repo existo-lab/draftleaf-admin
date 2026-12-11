@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BookOpen, CheckCircle2, FileText, Save, Settings, Shield, Trash2, Users } from "lucide-react";
+import { AlertTriangle, BookOpen, CheckCircle2, FileText, Save, Settings, Shield, Trash2, Users } from "lucide-react";
 import { adminFetch } from "@/lib/adminApi";
 
 export interface ManagedUser {
@@ -281,6 +281,30 @@ export function LegalEditorPanel({
   const [content, setContent] = useState(initialDoc?.content || "");
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState("");
+  const [confirmText, setConfirmText] = useState("");
+  const [resetting, setResetting] = useState(false);
+  const [resetMsg, setResetMsg] = useState("");
+
+  const handleResetDb = async () => {
+    setResetMsg("");
+    setResetting(true);
+    try {
+      const res = await adminFetch<{ cleared: boolean; totalDeleted: number }>(
+        "/api/admin/reset-database",
+        {
+          method: "POST",
+          body: JSON.stringify({ confirm: confirmText.trim() }),
+        }
+      );
+      setResetMsg(`MongoDB cleared (${res.totalDeleted} documents deleted).`);
+      setConfirmText("");
+      onSaved();
+    } catch (err) {
+      setResetMsg(err instanceof Error ? err.message : "Failed to reset database");
+    } finally {
+      setResetting(false);
+    }
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -375,6 +399,30 @@ export function AppConfigPanel({
   );
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState("");
+  const [confirmText, setConfirmText] = useState("");
+  const [resetting, setResetting] = useState(false);
+  const [resetMsg, setResetMsg] = useState("");
+
+  const handleResetDb = async () => {
+    setResetMsg("");
+    setResetting(true);
+    try {
+      const res = await adminFetch<{ cleared: boolean; totalDeleted: number }>(
+        "/api/admin/reset-database",
+        {
+          method: "POST",
+          body: JSON.stringify({ confirm: confirmText.trim() }),
+        }
+      );
+      setResetMsg(`MongoDB cleared (${res.totalDeleted} documents deleted).`);
+      setConfirmText("");
+      onSaved();
+    } catch (err) {
+      setResetMsg(err instanceof Error ? err.message : "Failed to reset database");
+    } finally {
+      setResetting(false);
+    }
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -395,6 +443,7 @@ export function AppConfigPanel({
   };
 
   return (
+    <div className="space-y-6">
     <form onSubmit={handleSave} className="max-w-3xl space-y-5 rounded-3xl border border-[#E2DEC9] bg-white p-6 shadow-sm">
       <div className="flex items-center gap-2 text-lg font-extrabold text-[#0B1410]">
         <Settings className="h-5 w-5 text-[#059669]" />
@@ -472,5 +521,38 @@ export function AppConfigPanel({
         <span>{saving ? "Saving..." : "Save App Settings"}</span>
       </button>
     </form>
+
+    <div className="max-w-3xl space-y-4 rounded-3xl border border-red-200 bg-red-50/60 p-6 shadow-sm">
+      <div className="flex items-center gap-2 text-base font-extrabold text-red-700">
+        <AlertTriangle className="h-5 w-5" />
+        <span>Danger Zone — Clear All MongoDB Data</span>
+      </div>
+      <p className="text-xs leading-relaxed text-red-700/90">
+        Permanently deletes all users, books, chapters, scenes, covers, comments, seals, donations, withdrawals, notifications, subscribers, and support tickets from MongoDB. Type <strong>CLEAR_ALL_DATA</strong> to confirm.
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <input
+          value={confirmText}
+          onChange={(e) => setConfirmText(e.target.value)}
+          placeholder="Type CLEAR_ALL_DATA"
+          className="w-56 rounded-xl border border-red-200 bg-white px-3.5 py-2.5 text-sm font-bold text-[#0B1410]"
+        />
+        <button
+          type="button"
+          onClick={handleResetDb}
+          disabled={resetting || confirmText.trim() !== "CLEAR_ALL_DATA"}
+          className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-red-700 disabled:opacity-40"
+        >
+          <Trash2 className="h-4 w-4" />
+          <span>{resetting ? "Clearing..." : "Clear All MongoDB Data"}</span>
+        </button>
+      </div>
+      {resetMsg && (
+        <div className="rounded-xl border border-red-200 bg-white px-3 py-2 text-xs font-bold text-red-700">
+          {resetMsg}
+        </div>
+      )}
+    </div>
+    </div>
   );
 }
