@@ -12,6 +12,7 @@ export interface HealthData {
     resendConfigured: boolean;
     cloudinaryConfigured: boolean;
     aiConfigured: boolean;
+    flutterwaveConfigured?: boolean;
     socketIoActive: boolean;
     expoPushActive: boolean;
   };
@@ -25,6 +26,7 @@ export interface HealthData {
     commentsCount: number;
     donationsCount: number;
     donationsTotalUsd: number;
+    companyRevenueUsd?: number;
     pendingWithdrawals: number;
     subscribersCount: number;
     openTicketsCount: number;
@@ -58,7 +60,7 @@ export function OverviewHealthPanel({
   const kpis = [
     { label: "Total Users", value: health.metrics.usersCount, sub: `${health.metrics.authorsCount} authors • ${health.metrics.readersCount} readers`, icon: Users },
     { label: "Books & Published", value: health.metrics.booksCount, sub: `${health.metrics.publishedBooksCount} live on feed`, icon: BookOpen },
-    { label: "Total Donations", value: `$${health.metrics.donationsTotalUsd.toFixed(2)}`, sub: `${health.metrics.donationsCount} gifts • ${health.metrics.pendingWithdrawals} pending payouts`, icon: DollarSign },
+    { label: "Total Donations", value: `$${health.metrics.donationsTotalUsd.toFixed(2)}`, sub: `${health.metrics.donationsCount} gifts • Company 10%: $${(health.metrics.companyRevenueUsd || 0).toFixed(2)}`, icon: DollarSign },
     { label: "Subscribed Users", value: health.metrics.subscribersCount, sub: "Active email subscribers", icon: Mail },
     { label: "Open Support Care", value: health.metrics.openTicketsCount, sub: "Open / in-progress tickets", icon: HeartHandshake },
     { label: "Chapters & Reviews", value: health.metrics.chaptersCount, sub: `${health.metrics.commentsCount} reader reviews`, icon: Activity },
@@ -69,6 +71,7 @@ export function OverviewHealthPanel({
     { name: "Resend Email API", ok: health.services.resendConfigured, detail: health.services.resendConfigured ? "Configured" : "Missing RESEND_API_KEY" },
     { name: "Cloudinary CDN", ok: health.services.cloudinaryConfigured, detail: health.services.cloudinaryConfigured ? "Configured" : "Not configured" },
     { name: "AI Review Engine", ok: health.services.aiConfigured, detail: health.services.aiConfigured ? "Active" : "Missing AI key" },
+    { name: "Flutterwave Payments", ok: !!health.services.flutterwaveConfigured, detail: health.services.flutterwaveConfigured ? "Configured" : "Set keys in App Management" },
     { name: "Socket.IO Realtime", ok: health.services.socketIoActive, detail: "Connected" },
     { name: "Expo Push Gateway", ok: health.services.expoPushActive, detail: "Ready" },
   ];

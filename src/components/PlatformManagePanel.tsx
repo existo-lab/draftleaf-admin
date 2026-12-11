@@ -28,6 +28,8 @@ export interface WithdrawalItem {
   _id: string;
   amountUsd: number;
   currency: string;
+  convertedAmount?: number;
+  accountDetails?: string;
   status: "pending" | "completed" | "failed";
   destination?: string;
   createdAt: string;
@@ -50,6 +52,9 @@ export interface AppConfigItem {
   donationsEnabled: boolean;
   aiReviewEnabled: boolean;
   announcementBanner: string;
+  flutterwavePublicKey?: string;
+  flutterwaveSecretKey?: string;
+  platformFeePercent?: number;
 }
 
 export function UsersBooksPanel({
@@ -87,12 +92,19 @@ export function UsersBooksPanel({
     onReload();
   };
 
+  const [payoutNotice, setPayoutNotice] = useState("");
   const setWithdrawalStatus = async (id: string, status: "completed" | "failed") => {
-    await adminFetch(`/api/admin/withdrawals/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify({ status }),
-    });
-    onReload();
+    setPayoutNotice("");
+    try {
+      await adminFetch(`/api/admin/withdrawals/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      });
+      setPayoutNotice(status === "completed" ? "Withdrawal granted via Flutterwave." : "Withdrawal rejected & refunded.");
+      onReload();
+    } catch (err) {
+      setPayoutNotice(err instanceof Error ? err.message : "Payout action failed");
+    }
   };
 
   return (
@@ -221,12 +233,18 @@ export function UsersBooksPanel({
       )}
 
       {subTab === "withdrawals" && (
-        <div className="overflow-x-auto rounded-3xl border border-[#E2DEC9] bg-white p-6 shadow-sm">
+        <div className="overflow-x-auto rounded-3xl border border-[#E2DEC9] bg-white p-6 shadow-sm space-y-3">
+          {payoutNotice && (
+            <div className="rounded-xl border border-[#059669]/30 bg-[#059669]/10 px-3 py-2 text-xs font-bold text-[#047857]">
+              {payoutNotice}
+            </div>
+          )}
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-[#F0ECE0] text-xs font-bold uppercase text-[#52665D]">
                 <th className="py-3 pr-4">Author</th>
                 <th className="py-3 pr-4">Amount</th>
+                <th className="py-3 pr-4">Account</th>
                 <th className="py-3 pr-4">Status</th>
                 <th className="py-3 pr-4">Requested</th>
                 <th className="py-3 text-right">Action</th>
@@ -236,7 +254,8 @@ export function UsersBooksPanel({
               {withdrawals.map((w) => (
                 <tr key={w._id}>
                   <td className="py-3 pr-4 font-bold text-[#0B1410]">{w.userId?.name || w.userId?.email || "Author"}</td>
-                  <td className="py-3 pr-4 font-bold text-[#059669]">${w.amountUsd.toFixed(2)} ({w.currency})</td>
+                  <td className="py-3 pr-4 font-bold text-[#059669]">${w.amountUsd.toFixed(2)} ({w.currency} {w.convertedAmount || w.amountUsd})</td>
+                  <td className="py-3 pr-4 text-xs text-[#52665D]">{w.accountDetails || "—"}</td>
                   <td className="py-3 pr-4 text-xs font-bold uppercase">{w.status}</td>
                   <td className="py-3 pr-4 text-xs text-[#52665D]">{new Date(w.createdAt).toLocaleDateString()}</td>
                   <td className="py-3 text-right space-x-2">
@@ -246,13 +265,13 @@ export function UsersBooksPanel({
                           onClick={() => setWithdrawalStatus(w._id, "completed")}
                           className="rounded-lg bg-[#059669] px-3 py-1 text-xs font-bold text-white"
                         >
-                          Approve Payout
+                          Grant via Flutterwave
                         </button>
                         <button
                           onClick={() => setWithdrawalStatus(w._id, "failed")}
                           className="rounded-lg border border-red-200 px-3 py-1 text-xs font-bold text-red-600"
                         >
-                          Reject
+                          Reject & Refund
                         </button>
                       </>
                     )}
@@ -395,6 +414,9 @@ export function AppConfigPanel({
       donationsEnabled: true,
       aiReviewEnabled: true,
       announcementBanner: "",
+      flutterwavePublicKey: "",
+      flutterwaveSecretKey: "",
+      platformFeePercent: 10,
     }
   );
   const [saving, setSaving] = useState(false);
@@ -486,6 +508,44 @@ export function AppConfigPanel({
           placeholder="Optional banner shown inside app & landing..."
           className="w-full rounded-xl border border-[#E2DEC9] bg-[#FBF9F1] px-3.5 py-2.5 text-sm text-[#0B1410]"
         />
+      </div>
+
+      <div className="rounded-2xl border border-[#E2DEC9] bg-[#FBF9F1] p-4 space-y-3">
+        <div className="text-xs font-extrabold uppercase tracking-wide text-[#059669]">
+          Flutterwave Payments & Commission (10% Company Fee)
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#52665D]">Flutterwave Public Key</label>
+            <input
+              value={cfg.flutterwavePublicKey || ""}
+              onChange={(e) => setCfg({ ...cfg, flutterwavePublicKey: e.target.value })}
+              placeholder="FLWPUBK-..."
+              className="w-full rounded-xl border border-[#E2DEC9] bg-white px-3 py-2 text-sm text-[#0B1410]"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#52665D]">Flutterwave Secret Key</label>
+            <input
+              type="password"
+              value={cfg.flutterwaveSecretKey || ""}
+              onChange={(e) => setCfg({ ...cfg, flutterwaveSecretKey: e.target.value })}
+              placeholder="FLWSECK-..."
+              className="w-full rounded-xl border border-[#E2DEC9] bg-white px-3 py-2 text-sm text-[#0B1410]"
+            />
+          </div>
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-bold text-[#52665D]">Company Fee (%)</label>
+          <input
+            type="number"
+            min={0}
+            max={50}
+            value={cfg.platformFeePercent ?? 10}
+            onChange={(e) => setCfg({ ...cfg, platformFeePercent: Number(e.target.value) })}
+            className="w-32 rounded-xl border border-[#E2DEC9] bg-white px-3 py-2 text-sm font-bold text-[#0B1410]"
+          />
+        </div>
       </div>
 
       <div className="space-y-3 pt-2">

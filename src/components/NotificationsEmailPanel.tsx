@@ -42,11 +42,20 @@ export function NotificationsPanel({
     setStatusMsg("");
     setSending(true);
     try {
-      const res = await adminFetch<{ sentCount: number }>("/api/admin/notifications", {
+      const res = await adminFetch<{
+        sentCount: number;
+        pushAttemptedCount?: number;
+        pushDeliveredCount?: number;
+        pushErrors?: string[];
+      }>("/api/admin/notifications", {
         method: "POST",
         body: JSON.stringify({ target, userId, type, title, body }),
       });
-      setStatusMsg(`Sent push + in-app notification to ${res.sentCount} user(s).`);
+      const pushSummary =
+        typeof res.pushAttemptedCount === "number"
+          ? ` Expo Push: ${res.pushDeliveredCount || 0}/${res.pushAttemptedCount} delivered.${res.pushErrors?.length ? ` (${res.pushErrors[0]})` : ""}`
+          : "";
+      setStatusMsg(`Sent in-app + Socket notification to ${res.sentCount} user(s).${pushSummary}`);
       setTitle("");
       setBody("");
       onReload();
