@@ -6,9 +6,11 @@ import {
   Bell,
   FileText,
   HeartHandshake,
+  HelpCircle,
   Lock,
   LogOut,
   Mail,
+  MessageSquare,
   Settings,
   Shield,
   Users,
@@ -18,6 +20,12 @@ import { adminFetch, getAdminToken } from "@/lib/adminApi";
 import { HealthData, OverviewHealthPanel } from "@/components/OverviewHealthPanel";
 import { EmailStudioPanel, NotificationLogItem, NotificationsPanel } from "@/components/NotificationsEmailPanel";
 import { SubscribersPanel, SubscriberItem, SupportCarePanel, SupportTicketItem } from "@/components/SupportSubscribersPanel";
+import {
+  FaqAdminItem,
+  FaqManagerPanel,
+  FeedbackAdminItem,
+  FeedbackInboxPanel,
+} from "@/components/FaqFeedbackPanel";
 import {
   AppConfigItem,
   AppConfigPanel,
@@ -34,6 +42,8 @@ type TabKey =
   | "notifications"
   | "email"
   | "support"
+  | "faqs"
+  | "feedback"
   | "subscribers"
   | "manage"
   | "terms"
@@ -54,6 +64,8 @@ export default function AdminDashboardPage() {
   const [notifications, setNotifications] = useState<NotificationLogItem[]>([]);
   const [subscribers, setSubscribers] = useState<SubscriberItem[]>([]);
   const [tickets, setTickets] = useState<SupportTicketItem[]>([]);
+  const [faqs, setFaqs] = useState<FaqAdminItem[]>([]);
+  const [feedbackList, setFeedbackList] = useState<FeedbackAdminItem[]>([]);
   const [termsDoc, setTermsDoc] = useState<LegalDocItem | null>(null);
   const [privacyDoc, setPrivacyDoc] = useState<LegalDocItem | null>(null);
   const [appConfig, setAppConfig] = useState<AppConfigItem | null>(null);
@@ -66,7 +78,7 @@ export default function AdminDashboardPage() {
     if (!getAdminToken()) return;
     setLoading(true);
     try {
-      const [h, u, b, w, n, s, t, td, pd, c] = await Promise.all([
+      const [h, u, b, w, n, s, t, fq, fb, td, pd, c] = await Promise.all([
         adminFetch<HealthData>("/api/admin/health"),
         adminFetch<{ users: ManagedUser[] }>("/api/admin/users"),
         adminFetch<{ books: ManagedBook[] }>("/api/admin/books"),
@@ -74,6 +86,8 @@ export default function AdminDashboardPage() {
         adminFetch<{ notifications: NotificationLogItem[] }>("/api/admin/notifications"),
         adminFetch<{ subscribers: SubscriberItem[] }>("/api/admin/subscribers"),
         adminFetch<{ tickets: SupportTicketItem[] }>("/api/admin/support"),
+        adminFetch<{ faqs: FaqAdminItem[] }>("/api/admin/faqs"),
+        adminFetch<{ feedback: FeedbackAdminItem[] }>("/api/admin/feedback"),
         adminFetch<{ document: LegalDocItem }>("/api/legal/terms"),
         adminFetch<{ document: LegalDocItem }>("/api/legal/privacy"),
         adminFetch<{ config: AppConfigItem }>("/api/admin/config"),
@@ -85,6 +99,8 @@ export default function AdminDashboardPage() {
       setNotifications(n.notifications || []);
       setSubscribers(s.subscribers || []);
       setTickets(t.tickets || []);
+      setFaqs(fq.faqs || []);
+      setFeedbackList(fb.feedback || []);
       setTermsDoc(td.document || null);
       setPrivacyDoc(pd.document || null);
       setAppConfig(c.config || null);
@@ -172,6 +188,8 @@ export default function AdminDashboardPage() {
     { key: "notifications", label: "App Notifications", icon: Bell },
     { key: "email", label: "Email Studio", icon: Mail },
     { key: "support", label: "Support Care", icon: HeartHandshake },
+    { key: "faqs", label: "FAQs", icon: HelpCircle },
+    { key: "feedback", label: "Feedback", icon: MessageSquare },
     { key: "subscribers", label: "Subscribed Users", icon: Users },
     { key: "manage", label: "Users & Books", icon: BookOpen },
     { key: "terms", label: "Terms & Conditions", icon: FileText },
@@ -224,6 +242,8 @@ export default function AdminDashboardPage() {
         {tab === "notifications" && <NotificationsPanel users={users} notifications={notifications} onReload={loadAll} />}
         {tab === "email" && <EmailStudioPanel users={users} />}
         {tab === "support" && <SupportCarePanel tickets={tickets} onReload={loadAll} />}
+        {tab === "faqs" && <FaqManagerPanel faqs={faqs} onReload={loadAll} />}
+        {tab === "feedback" && <FeedbackInboxPanel feedbackList={feedbackList} onReload={loadAll} />}
         {tab === "subscribers" && <SubscribersPanel subscribers={subscribers} onReload={loadAll} />}
         {tab === "manage" && <UsersBooksPanel users={users} books={books} withdrawals={withdrawals} onReload={loadAll} />}
         {tab === "terms" && <LegalEditorPanel key={`terms-${termsDoc?.version}`} slug="terms" initialDoc={termsDoc} onSaved={loadAll} />}
